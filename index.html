@@ -1,0 +1,234 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>付雨萱 ❤️</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: radial-gradient(ellipse at center, #1a0a0f 0%, #0d0508 60%, #000 100%);
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+    user-select: none;
+  }
+
+  canvas#heartsCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .title-container {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    padding: 0 24px;
+  }
+
+  .title {
+    font-size: clamp(2.2rem, 8vw, 5.5rem);
+    font-weight: 900;
+    color: #fff;
+    text-shadow:
+      0 0 20px rgba(255, 80, 120, 0.8),
+      0 0 60px rgba(255, 80, 120, 0.5),
+      0 0 100px rgba(255, 50, 100, 0.4),
+      0 0 160px rgba(255, 30, 80, 0.3);
+    animation: pulse 2.5s ease-in-out infinite;
+    letter-spacing: 0.06em;
+    line-height: 1.4;
+  }
+
+  .title .name {
+    display: inline-block;
+    background: linear-gradient(135deg, #ff6b8a, #ff3d6f, #ff1744, #ff6b8a);
+    background-size: 300% 300%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradientShift 4s ease infinite, pulse 2.5s ease-in-out infinite;
+  }
+
+  .subtitle {
+    margin-top: 16px;
+    font-size: clamp(0.9rem, 2.5vw, 1.3rem);
+    color: rgba(255, 180, 200, 0.9);
+    letter-spacing: 0.2em;
+    animation: fadeInUp 2s ease forwards;
+    animation-delay: 0.8s;
+    opacity: 0;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+
+  @keyframes gradientShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+<canvas id="heartsCanvas"></canvas>
+
+<div class="title-container">
+  <h1 class="title">
+    <span class="name">付雨萱</span><br>我喜欢你！
+  </h1>
+  <p class="subtitle">❤ 你是我最想留住的幸运 ❤</p>
+</div>
+
+<script>
+(function() {
+  const canvas = document.getElementById("heartsCanvas");
+  const ctx = canvas.getContext("2d");
+  let W, H;
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function heartPath(ctx, x, y, size) {
+    const s = size / 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y - s * 0.4);
+    ctx.bezierCurveTo(x, y - s, x - s, y - s * 0.6, x - s, y);
+    ctx.bezierCurveTo(x - s, y + s * 0.8, x, y + s * 1.2, x, y + s * 1.6);
+    ctx.bezierCurveTo(x, y + s * 1.2, x + s, y + s * 0.8, x + s, y);
+    ctx.bezierCurveTo(x + s, y - s * 0.6, x, y - s, x, y - s * 0.4);
+    ctx.closePath();
+  }
+
+  const hearts = [];
+  const MAX = 90;
+
+  const palette = [
+    [255, 60, 100],
+    [255, 90, 130],
+    [255, 120, 160],
+    [255, 150, 180],
+    [255, 40, 80],
+    [255, 70, 110],
+    [255, 180, 200],
+    [255, 200, 210],
+  ];
+
+  function random(min, max) { return min + Math.random() * (max - min); }
+
+  function spawnHeart() {
+    const size = random(14, 50);
+    const [r, g, b] = palette[Math.floor(Math.random() * palette.length)];
+    return {
+      x: random(-size, W + size),
+      y: H + size,
+      size: size,
+      r: r, g: g, b: b,
+      alpha: random(0.5, 1),
+      vy: -(random(0.4, 1.2)),
+      vx: random(-0.3, 0.3),
+      wobbleAmp: random(0.1, 0.6),
+      wobbleSpeed: random(0.01, 0.03),
+      wobbleOffset: random(0, Math.PI * 2),
+      rotation: random(-0.3, 0.3),
+      rotationSpeed: random(-0.01, 0.01),
+      life: 1,
+      decay: random(0.001, 0.003),
+    };
+  }
+
+  for (let i = 0; i < MAX; i++) {
+    const h = spawnHeart();
+    h.y = random(-100, H + 100);
+    h.life = random(0.2, 1);
+    hearts.push(h);
+  }
+
+  let then = performance.now();
+
+  function tick(now) {
+    const dt = Math.min((now - then) / 16.667, 4);
+    then = now;
+
+    ctx.clearRect(0, 0, W, H);
+
+    while (hearts.length < MAX) hearts.push(spawnHeart());
+
+    for (let i = hearts.length - 1; i >= 0; i--) {
+      const h = hearts[i];
+
+      h.x += h.vx * dt;
+      h.y += h.vy * dt;
+      h.x += Math.sin(now * h.wobbleSpeed + h.wobbleOffset) * h.wobbleAmp * dt;
+      h.rotation += h.rotationSpeed * dt;
+      h.life -= h.decay * dt;
+
+      if (h.y < -h.size * 2 || h.life <= 0) {
+        hearts.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = h.alpha * h.life;
+
+      if (h.size > 20) {
+        ctx.shadowColor = "rgba(" + h.r + "," + h.g + "," + h.b + ",0.7)";
+        ctx.shadowBlur = h.size * 0.8;
+      }
+
+      const grad = ctx.createRadialGradient(h.x - h.size*0.2, h.y - h.size*0.2, 0, h.x, h.y, h.size);
+      grad.addColorStop(0, "rgba(" + Math.min(h.r+60,255) + "," + Math.min(h.g+40,255) + "," + Math.min(h.b+40,255) + ",1)");
+      grad.addColorStop(0.5, "rgba(" + h.r + "," + h.g + "," + h.b + ",0.9)");
+      grad.addColorStop(1, "rgba(" + Math.max(h.r-30,0) + "," + Math.max(h.g-30,0) + "," + Math.max(h.b-30,0) + ",0.6)");
+
+      ctx.translate(h.x, h.y);
+      ctx.rotate(h.rotation);
+      heartPath(ctx, 0, 0, h.size);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.globalAlpha = h.alpha * h.life * 0.5;
+      ctx.beginPath();
+      ctx.arc(-h.size * 0.15, -h.size * 0.25, h.size * 0.18, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.5)";
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
+
+  document.addEventListener("click", function(e) {
+    for (let i = 0; i < 12; i++) {
+      const h = spawnHeart();
+      h.x = e.clientX + random(-40, 40);
+      h.y = e.clientY + random(-10, 30);
+      h.vy = -(random(0.8, 2.5));
+      h.size = random(20, 55);
+    }
+  });
+})();
+</script>
+</body>
+</html>
