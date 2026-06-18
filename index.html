@@ -119,7 +119,7 @@
   }
 
   const hearts = [];
-  const MAX = 90;
+  const MAX = 120;
 
   const palette = [
     [255, 60, 100],
@@ -220,15 +220,18 @@
   requestAnimationFrame(tick);
 
   document.addEventListener("click", function(e) {
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 18; i++) {
       const h = spawnHeart();
       h.x = e.clientX + random(-40, 40);
       h.y = e.clientY + random(-10, 30);
       h.vy = -(random(0.8, 2.5));
       h.size = random(20, 55);
+      hearts.push(h);
     }
   });
 })();
 </script>
 </body>
 </html>
+
+
